@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>DG 完成版V2.0</title>
+  
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BGS AI預測分析 (多模型版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0d1117; color: #c9d1d9; }
+        .neon-btn { position: relative; overflow: hidden; border-radius: 0.5rem; padding: 0.5rem 1.5rem; transition: all 0.3s ease-in-out; font-weight: 600; background: linear-gradient(90deg, #1e3a8a, #0c4a6e); box-shadow: 0 0 10px rgba(0, 255, 231, 0.5), 0 0 20px rgba(0, 255, 231, 0.3), inset 0 0 5px rgba(0, 255, 231, 0.8); color: #e0f2fe; cursor: pointer; border: none; }
+        .neon-btn:hover { box-shadow: 0 0 15px rgba(0, 255, 231, 0.8), 0 0 30px rgba(0, 255, 231, 0.6), inset 0 0 8px rgba(0, 255, 231, 1); transform: translateY(-2px); }
+        .neon-btn.active { background: linear-gradient(90deg, #06b6d4, #0891b2); box-shadow: 0 0 20px rgba(0, 255, 231, 1), 0 0 40px rgba(0, 255, 231, 0.8), inset 0 0 10px rgba(0, 255, 231, 1); }
+        .card { background: rgba(31, 41, 55, 0.7); border-radius: 0.75rem; padding: 1.5rem; border: 1px solid #374151; }
+        .input-field { width: 100%; padding: 0.75rem; background: #374151; border: 1px solid #4b5563; border-radius: 0.375rem; color: white; }
+        .result-B { background-color: #ef4444 !important; } .result-P { background-color: #3b82f6 !important; } .result-T { background-color: #22c55e !important; }
+        .table-header { color: #9ca3af; font-size: 0.875rem; }
+        .bg-green-600 { background-color: #16a34a !important; } .bg-red-600 { background-color: #dc2626 !important; }
+        .loading { animation: pulse 2s infinite; }
+        .big-road-grid { display: grid; grid-template-rows: repeat(6, 1fr); overflow-x: auto; background-color: #1a202c; border: 1px solid #374151; border-radius: 0.5rem; padding: 0.25rem; min-height: 210px; }
+        .big-road-cell { width: 35px; height: 35px; border: 1px solid rgba(55, 65, 81, 0.5); position: relative; }
+        .big-road-circle { width: 80%; height: 80%; border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .circle-B { background-color: #ef4444; } .circle-P { background-color: #3b82f6; }
+        .tie-slash { position: absolute; top: 50%; left: 50%; width: 120%; height: 3px; background-color: #22c55e; transform: translate(-50%, -50%) rotate(-45deg); }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+<div id="login-container" class="login-container card w-full max-w-md text-center">
+    <h2 class="text-3xl font-bold mb-6 neon-text">BGS AI預測分析</h2>
+    <input type="password" id="password-input" class="input-field mb-4" placeholder="請輸入密碼">
+    <button id="login-btn" class="neon-btn w-full py-3">登入</button>
+    <p id="login-status" class="text-red-400 mt-4"></p>
+</div>
+
+<div id="app-container" class="app-container hidden flex-col lg:flex-row w-full max-w-7xl space-y-6 lg:space-y-0 lg:space-x-8">
+    <div class="flex-1 card flex flex-col justify-between">
+        <div>
+            <h3 class="text-xl font-bold mb-4 neon-text">AI 大路路單圖</h3>
+            <div id="big-road-display" class="big-road-grid mb-6"></div>
+            <h3 class="text-xl font-bold mb-4 neon-text">AI 專家分析</h3>
+            <div class="grid grid-cols-2 gap-4 mb-6 text-center text-sm">
+                <div class="card p-2"><div class="font-bold">XGBoost</div><div id="xgb-pred" class="text-lg font-bold">—</div></div>
+                <div class="card p-2"><div class="font-bold">HMM</div><div id="hmm-pred" class="text-lg font-bold">—</div></div>
+            </div>
+            <h3 class="text-xl font-bold mb-4 neon-text">AI 綜合預測機率</h3>
+            <div class="grid grid-cols-3 gap-4 mb-6 text-center">
+                <div class="card p-3"><div class="text-red-400 font-bold">莊家</div><div id="prob-B" class="text-3xl font-bold neon-text">—</div></div>
+                <div class="card p-3"><div class="text-blue-400 font-bold">閒家</div><div id="prob-P" class="text-3xl font-bold neon-text">—</div></div>
+                <div class="card p-3"><div class="text-green-400 font-bold">和局</div><div id="prob-T" class="text-3xl font-bold neon-text">—</div></div>
+            </div>
+            <h3 class="text-xl font-bold mb-4 neon-text">AI 綜合下注建議</h3>
+            <div id="suggestion" class="card p-4 text-center min-h-[80px] flex items-center justify-center text-lg"></div>
+        </div>
+        <div class="mt-6 flex flex-col space-y-4">
+            <div class="grid grid-cols-3 gap-4">
+                <button id="btn-B" class="neon-btn result-B">莊</button>
+                <button id="btn-P" class="neon-btn result-P">閒</button>
+                <button id="btn-T" class="neon-btn result-T">和</button>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <button id="btn-undo" class="neon-btn bg-gray-600">撤銷</button>
+                <button id="btn-reset" class="neon-btn bg-red-600">重置</button>
+            </div>
+        </div>
+    </div>
+    <div class="flex-1 card flex flex-col justify-between">
+        <div>
+            <h3 class="text-xl font-bold mb-4 neon-text">資金管理</h3>
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="card p-3"><div class="table-header">目前資本</div><div id="current-capital" class="text-3xl font-bold neon-text">10000.00</div></div>
+                <div class="card p-3"><div class="table-header">建議下注</div><div id="current-stake" class="text-3xl font-bold neon-text">100.00</div></div>
+            </div>
+            <h3 class="text-xl font-bold mb-4 neon-text">設定初始資本</h3>
+            <div class="capital-buttons grid grid-cols-3 gap-4 mb-6">
+                <button class="neon-btn">5,000</button><button class="neon-btn active">10,000</button><button class="neon-btn">20,000</button>
+                <button class="neon-btn">30,000</button><button class="neon-btn">40,000</button><button class="neon-btn">50,000</button>
+            </div>
+            <h3 class="text-xl font-bold mb-4 neon-text">下注結果</h3>
+            <div class="grid grid-cols-2 gap-4">
+                <button id="btn-win" class="neon-btn bg-green-600">贏</button>
+                <button id="btn-lose" class="neon-btn bg-red-600">輸</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // 登入密碼列表
+    const LOGIN_PASSWORDS = ["Alpha01Bravo", "Charlie2Delta", "Echo3Foxtrot", "Golf4Hotel", "India5Juliet", "Kilo6Lima", "Mike7November", "Oscar8Papa", "Quebec9Romeo", "Sierra10Tango"];
+    // API 後端基礎網址 (已更新為您的最新網址)
+    const API_BASE = "https://bsg0-2-4.onrender.com/"; 
+    
+    // 全局路紙數據
+    let roadmap = [];
+    // 中文到英文的映射
+    const resultMapping = { '莊': 'B', '閒': 'P', '和': 'T' };
+
+    // DOM 元素引用
+    const loginContainer = document.getElementById('login-container');
+    const appContainer = document.getElementById('app-container');
+    const loginBtn = document.getElementById('login-btn');
+    const passwordInput = document.getElementById('password-input');
+    const loginStatus = document.getElementById('login-status');
+    const bigRoadDisplay = document.getElementById('big-road-display');
+    const suggestionDiv = document.getElementById('suggestion');
+    const currentCapitalEl = document.getElementById('current-capital');
+    const currentStakeEl = document.getElementById('current-stake');
+
+    // --- 事件監聽器設定 ---
+    loginBtn.addEventListener('click', handleLogin);
+    passwordInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleLogin();
+    });
+
+    document.getElementById('btn-B').addEventListener('click', () => handleResultClick('莊'));
+    document.getElementById('btn-P').addEventListener('click', () => handleResultClick('閒'));
+    document.getElementById('btn-T').addEventListener('click', () => handleResultClick('和'));
+    document.getElementById('btn-undo').addEventListener('click', handleUndo);
+    document.getElementById('btn-reset').addEventListener('click', () => location.reload()); 
+    document.getElementById('btn-win').addEventListener('click', () => handleWinLose(true));
+    document.getElementById('btn-lose').addEventListener('click', () => handleWinLose(false));
+
+    document.querySelectorAll(".capital-buttons .neon-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+            document.querySelectorAll(".capital-buttons .neon-btn").forEach(b => b.classList.remove("active"));
+            this.classList.add("active");
+            currentCapitalEl.textContent = parseFloat(this.textContent.replace(/,/g, '')).toFixed(2);
+        });
+    });
+
+    function handleLogin() {
+        if (LOGIN_PASSWORDS.includes(passwordInput.value.trim())) {
+            loginContainer.style.display = 'none';
+            appContainer.classList.remove('hidden');
+            appContainer.classList.add('flex');
+            getPrediction();
+        } else {
+            loginStatus.textContent = '密碼錯誤';
+        }
+    }
+    
+    function handleResultClick(result) {
+        const mappedResult = resultMapping[result];
+        roadmap.push(mappedResult);
+        getPrediction();
+    }
+
+    function handleUndo() {
+        if (roadmap.length > 0) {
+            roadmap.pop();
+            getPrediction();
+        }
+    }
+
+    function handleWinLose(isWin) {
+        let capital = parseFloat(currentCapitalEl.textContent);
+        const stake = parseFloat(currentStakeEl.textContent);
+        capital += isWin ? stake : -stake;
+        currentCapitalEl.textContent = capital.toFixed(2);
+    }
+
+    async function getPrediction() {
+        renderBigRoad();
+        
+        // **修正**: 更新載入訊息，提示使用者伺服器可能需要喚醒
+        suggestionDiv.innerHTML = '<div class="loading">🤖 AI正在分析中... (伺服器首次喚醒可能需要30秒)</div>';
+        suggestionDiv.className = 'card p-4 text-center min-h-[80px] flex items-center justify-center text-lg';
+        ['prob-B', 'prob-P', 'prob-T', 'xgb-pred', 'hmm-pred'].forEach(id => document.getElementById(id).textContent = '—');
+
+        try {
+            const response = await fetch(`${API_BASE}predict`, {
+                method: 'POST',
+                mode: 'cors',
+                cache: 'no-cache',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ roadmap: roadmap })
+            });
+
+            if (!response.ok) {
+                let errorDetail = `狀態碼: ${response.status}`;
+                try {
+                    const errorJson = await response.json();
+                    if (errorJson && errorJson.error) {
+                        errorDetail += ` - ${errorJson.error}`;
+                    }
+                } catch (e) {
+                    errorDetail += ` - ${response.statusText}`;
+                }
+                throw new Error(errorDetail);
+            }
+            
+            const data = await response.json();
+            console.log("後端回傳的數據:", data); 
+
+            const { banker, player, tie, details } = data;
+            document.getElementById('prob-B').textContent = `${(banker * 100).toFixed(0)}%`;
+            document.getElementById('prob-P').textContent = `${(player * 100).toFixed(0)}%`;
+            document.getElementById('prob-T').textContent = `${(tie * 100).toFixed(0)}%`;
+
+            document.getElementById('xgb-pred').textContent = details.xgb_suggestion || '—';
+            document.getElementById('hmm-pred').textContent = details.hmm_suggestion || '—'; 
+            
+            const finalSuggestion = details.final_suggestion || '等待';
+            suggestionDiv.textContent = `綜合預測建議：${finalSuggestion}`;
+
+        } catch (error) {
+            console.error("預測失敗:", error.message); 
+            
+            // **修正**: 提供更清晰的錯誤指引，告知使用者伺服器休眠的可能性
+            let userMessage = `
+                <div class="text-red-400 font-bold">預測請求失敗</div>
+                <div class="text-sm mt-2 text-gray-300 text-left">
+                    <p class="font-bold">錯誤詳情:</p>
+                    <p class="font-mono bg-gray-800 p-2 rounded">${error.message}</p>
+                    <p class="font-bold mt-2">最可能的原因:</p>
+                    <ul class="list-disc list-inside ml-4">
+                        <li><strong>伺服器正在從休眠中喚醒。</strong> 免費服務在閒置後會休眠，首次請求可能需要等待約 30-60 秒。</li>
+                        <li>您的網路連線不穩定。</li>
+                    </ul>
+                    <p class="font-bold mt-2">解決步驟:</p>
+                    <ol class="list-decimal list-inside ml-4">
+                        <li><strong>請等待一分鐘後，再次點擊按鈕重試。</strong></li>
+                        <li>如果問題持續，請前往 Render 儀表板檢查服務狀態與日誌 (Logs)。</li>
+                    </ol>
+                </div>`;
+            suggestionDiv.innerHTML = userMessage;
+            suggestionDiv.classList.add('border', 'border-red-500', 'bg-red-900', 'bg-opacity-30');
+        }
+    }
+
+    function renderBigRoad() {
+        bigRoadDisplay.innerHTML = '';
+        
+        if (roadmap.length === 0) {
+            bigRoadDisplay.style.display = 'flex';
+            bigRoadDisplay.innerHTML = '<div class="m-auto text-gray-500">等待輸入結果...</div>';
+            return;
+        }
+        
+        bigRoadDisplay.style.display = 'grid'; 
+        
+        const cols = [];
+        let currentCol = -1;
+        let lastResult = null;
+
+        roadmap.forEach(result => {
+            if (result === 'T') {
+                if (cols.length > 0 && cols[currentCol] && cols[currentCol].length > 0) {
+                    const lastEntry = cols[currentCol][cols[currentCol].length - 1];
+                    lastEntry.ties = (lastEntry.ties || 0) + 1;
+                }
+                return;
+            }
+            if (result !== lastResult) {
+                currentCol++;
+                cols[currentCol] = [];
+            }
+            cols[currentCol].push({ result, ties: 0 }); 
+            lastResult = result;
+        });
+
+        const numCols = Math.max(20, cols.length + 2); 
+        bigRoadDisplay.style.gridTemplateColumns = `repeat(${numCols}, 35px)`;
+
+        for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < numCols; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'big-road-cell';
+
+                if (cols[c] && cols[c][r]) {
+                    const item = cols[c][r];
+                    const circle = document.createElement('div');
+                    circle.className = `big-road-circle ${item.result === 'B' ? 'circle-B' : 'circle-P'}`;
+                    
+                    if (item.ties > 0) {
+                        const tie = document.createElement('div');
+                        tie.className = 'tie-slash';
+                        circle.appendChild(tie);
+                    }
+                    cell.appendChild(circle);
+                }
+                bigRoadDisplay.appendChild(cell);
+            }
+        }
+        bigRoadDisplay.scrollLeft = bigRoadDisplay.scrollWidth; 
+    }
+});
+</script>
+
+</body>
+</html>
+<!-- partial -->
+  
+</body>
+</html>
